@@ -1,0 +1,625 @@
+openapi: 3.1.0
+info:
+  title: Ticket API with Persistence
+  version: 1.0.0
+  description: |
+    API for managing users, support tickets, and ticket comments.
+    No authentication is defined by this contract.
+servers:
+  - url: http://localhost:8000
+    description: Local development server
+tags:
+  - name: Users
+    description: User management
+  - name: Tickets
+    description: Ticket management
+  - name: Comments
+    description: Comments associated with tickets
+paths:
+  /users:
+    post:
+      tags: [Users]
+      operationId: createUser
+      summary: Create a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserCreate"
+            example:
+              name: Avery Chen
+              email: avery@example.com
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+              example:
+                id: 1
+                name: Avery Chen
+                email: avery@example.com
+                created_at: "2026-01-15T10:30:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Users]
+      operationId: listUsers
+      summary: List users
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Paginated users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+              example:
+                items:
+                  - id: 1
+                    name: Avery Chen
+                    email: avery@example.com
+                    created_at: "2026-01-15T10:30:00Z"
+                page: 1
+                page_size: 20
+                total: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /users/{user_id}:
+    get:
+      tags: [Users]
+      operationId: getUser
+      summary: Retrieve a user
+      parameters:
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: User found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+              example:
+                id: 1
+                name: Avery Chen
+                email: avery@example.com
+                created_at: "2026-01-15T10:30:00Z"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /tickets:
+    post:
+      tags: [Tickets]
+      operationId: createTicket
+      summary: Create a ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketCreate"
+            example:
+              title: Cannot access account
+              description: Password reset link is not working.
+              user_id: 1
+              priority: high
+      responses:
+        "201":
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+              example:
+                id: 42
+                title: Cannot access account
+                description: Password reset link is not working.
+                status: open
+                priority: high
+                user_id: 1
+                created_at: "2026-01-15T10:35:00Z"
+                updated_at: "2026-01-15T10:35:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Tickets]
+      operationId: listTickets
+      summary: List tickets
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          required: false
+          description: Filter tickets by status.
+          schema:
+            $ref: "#/components/schemas/TicketStatus"
+        - name: priority
+          in: query
+          required: false
+          description: Filter tickets by priority.
+          schema:
+            $ref: "#/components/schemas/TicketPriority"
+      responses:
+        "200":
+          description: Paginated tickets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TicketPage"
+              example:
+                items:
+                  - id: 42
+                    title: Cannot access account
+                    description: Password reset link is not working.
+                    status: open
+                    priority: high
+                    user_id: 1
+                    created_at: "2026-01-15T10:35:00Z"
+                    updated_at: "2026-01-15T10:35:00Z"
+                page: 1
+                page_size: 20
+                total: 1
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /tickets/{ticket_id}:
+    parameters:
+      - $ref: "#/components/parameters/TicketId"
+    get:
+      tags: [Tickets]
+      operationId: getTicket
+      summary: Retrieve a ticket
+      responses:
+        "200":
+          description: Ticket found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+              example:
+                id: 42
+                title: Cannot access account
+                description: Password reset link is not working.
+                status: open
+                priority: high
+                user_id: 1
+                created_at: "2026-01-15T10:35:00Z"
+                updated_at: "2026-01-15T10:35:00Z"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    patch:
+      tags: [Tickets]
+      operationId: updateTicket
+      summary: Partially update a ticket
+      description: At least one updatable field must be provided. The ticket owner cannot be changed through this operation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TicketUpdate"
+            example:
+              status: in_progress
+              priority: urgent
+      responses:
+        "200":
+          description: Ticket updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ticket"
+              example:
+                id: 42
+                title: Cannot access account
+                description: Password reset link is not working.
+                status: in_progress
+                priority: urgent
+                user_id: 1
+                created_at: "2026-01-15T10:35:00Z"
+                updated_at: "2026-01-15T11:00:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Tickets]
+      operationId: deleteTicket
+      summary: Delete a ticket
+      responses:
+        "204":
+          description: Ticket deleted; response has no body
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /tickets/{ticket_id}/comments:
+    parameters:
+      - $ref: "#/components/parameters/TicketId"
+    post:
+      tags: [Comments]
+      operationId: createComment
+      summary: Add a comment to a ticket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentCreate"
+            example:
+              content: I have sent a new reset link.
+              user_id: 2
+      responses:
+        "201":
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+              example:
+                id: 7
+                content: I have sent a new reset link.
+                ticket_id: 42
+                user_id: 2
+                created_at: "2026-01-15T11:05:00Z"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    get:
+      tags: [Comments]
+      operationId: listComments
+      summary: List comments for a ticket
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Paginated comments; the ticket must exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentPage"
+              example:
+                items:
+                  - id: 7
+                    content: I have sent a new reset link.
+                    ticket_id: 42
+                    user_id: 2
+                    created_at: "2026-01-15T11:05:00Z"
+                page: 1
+                page_size: 20
+                total: 1
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+components:
+  parameters:
+    Page:
+      name: page
+      in: query
+      required: false
+      description: 1-based page number.
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+      example: 1
+    PageSize:
+      name: page_size
+      in: query
+      required: false
+      description: Number of items per page.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      example: 20
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      description: Unique user identifier.
+      schema:
+        type: integer
+        minimum: 1
+      example: 1
+    TicketId:
+      name: ticket_id
+      in: path
+      required: true
+      description: Unique ticket identifier.
+      schema:
+        type: integer
+        minimum: 1
+      example: 42
+  responses:
+    BadRequest:
+      description: The request is syntactically valid but cannot be applied, such as a reference to a nonexistent user.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: The specified user_id does not identify an existing user.
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: The requested ticket was not found.
+    ValidationError:
+      description: The request body, path parameter, or query parameter failed validation.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: about:blank
+            title: Unprocessable Content
+            status: 422
+            detail: page_size must be between 1 and 100.
+  schemas:
+    UserCreate:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: User's display name.
+          example: Avery Chen
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          description: User's email address; must be unique.
+          example: avery@example.com
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, created_at]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          readOnly: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    TicketStatus:
+      type: string
+      enum: [open, in_progress, resolved, closed]
+    TicketPriority:
+      type: string
+      enum: [low, medium, high, urgent]
+    TicketCreate:
+      type: object
+      additionalProperties: false
+      required: [title, description, user_id]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Cannot access account
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          example: Password reset link is not working.
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+          description: Defaults to open when omitted.
+          default: open
+        priority:
+          allOf:
+            - $ref: "#/components/schemas/TicketPriority"
+          description: Defaults to medium when omitted.
+          default: medium
+        user_id:
+          type: integer
+          minimum: 1
+          description: Foreign key identifying the ticket owner; must reference an existing user.
+          example: 1
+    TicketUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: All fields are optional, but at least one must be supplied.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        priority:
+          $ref: "#/components/schemas/TicketPriority"
+    Ticket:
+      type: object
+      additionalProperties: false
+      required: [id, title, description, status, priority, user_id, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          readOnly: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        status:
+          $ref: "#/components/schemas/TicketStatus"
+        priority:
+          $ref: "#/components/schemas/TicketPriority"
+        user_id:
+          type: integer
+          minimum: 1
+          description: Foreign key identifying the ticket owner.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    CommentCreate:
+      type: object
+      additionalProperties: false
+      required: [content, user_id]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          example: I have sent a new reset link.
+        user_id:
+          type: integer
+          minimum: 1
+          description: Foreign key identifying the comment author; must reference an existing user.
+          example: 2
+    Comment:
+      type: object
+      additionalProperties: false
+      required: [id, content, ticket_id, user_id, created_at]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          readOnly: true
+        content:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        ticket_id:
+          type: integer
+          minimum: 1
+          description: Foreign key identifying the ticket this comment belongs to.
+        user_id:
+          type: integer
+          minimum: 1
+          description: Foreign key identifying the comment author.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    UserPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/User"
+    TicketPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Ticket"
+    CommentPage:
+      allOf:
+        - $ref: "#/components/schemas/PageMetadata"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/Comment"
+    PageMetadata:
+      type: object
+      required: [page, page_size, total]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+          description: Total number of matching items across all pages.
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details response.
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          default: about:blank
+        title:
+          type: string
+          description: Short, human-readable summary of the problem.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: HTTP status code for this occurrence.
+        detail:
+          type: string
+          description: Human-readable explanation specific to this occurrence.
+        instance:
+          type: string
+          format: uri-reference
+          description: URI reference identifying this occurrence.
+      additionalProperties: true
